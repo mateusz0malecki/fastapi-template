@@ -1,0 +1,27 @@
+version: 1
+disable_existing_loggers: false
+
+filters:
+  trace_id:
+    (): utils.trace.TraceIDFilter
+
+formatters:
+  standard:
+    format: "%(asctime)s - [%(levelname)s] - [%(trace_id)s] - %(message)s"
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    formatter: standard
+    filters: [trace_id]
+    stream: ext://sys.stdout
+
+loggers:
+  uvicorn.error:
+    level: WARNING
+    propagate: false
+
+root:
+  level: INFO
+  handlers: [console]
+  propagate: no
