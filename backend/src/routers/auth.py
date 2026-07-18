@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth.jwt import create_access_token
+from auth.jwt import create_token_pair, refresh_access_token
 from auth.validate_user import authenticate_user
 from db.models import UserModel
 from db.session import get_db
@@ -39,7 +39,25 @@ async def login(
     | `password` | string | yes | Account password |
     """
     user = await authenticate_user(body, db)
-    return create_access_token(email=user.email)
+    return create_token_pair(email=user.email)
+
+
+@router.post(
+    "/refresh",
+    response_model=auth_schemas.AccessToken,
+    summary="Exchange a refresh token for a new access token",
+    responses={200: {"description": "A new access token was issued."}, **_401},
+)
+async def refresh(body: auth_schemas.RefreshRequest):
+    """
+    Exchange a valid refresh token for a new access token.
+
+    ### Request body
+    | Field | Type | Required | Description |
+    |---|---|---|---|
+    | `refresh_token` | string | yes | A valid refresh token |
+    """
+    return refresh_access_token(body.refresh_token)
 
 
 @router.post(

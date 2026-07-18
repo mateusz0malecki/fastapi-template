@@ -20,6 +20,36 @@ def test_login(client):
     body = response.json()
     assert body["tokenType"] == "Bearer"
     assert isinstance(body["accessToken"], str) and body["accessToken"]
+    assert isinstance(body["refreshToken"], str) and body["refreshToken"]
+
+
+def test_refresh(client):
+    login = client.post(
+        f"{BASE}/login",
+        json={"email": "email@email.com", "password": "password123"},
+    )
+    refresh_token = login.json()["refreshToken"]
+
+    response = client.post(f"{BASE}/refresh", json={"refreshToken": refresh_token})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["tokenType"] == "Bearer"
+    assert isinstance(body["accessToken"], str) and body["accessToken"]
+
+
+def test_refresh_fail(client):
+    # garbage token
+    response = client.post(f"{BASE}/refresh", json={"refreshToken": "not-a-token"})
+    assert response.status_code == 401
+
+    # an access token is not accepted on /refresh
+    login = client.post(
+        f"{BASE}/login",
+        json={"email": "email@email.com", "password": "password123"},
+    )
+    access_token = login.json()["accessToken"]
+    response = client.post(f"{BASE}/refresh", json={"refreshToken": access_token})
+    assert response.status_code == 401
 
 
 def test_login_fail(client):
